@@ -18,6 +18,7 @@ from typing import Any
 from Xlib import X, Xatom
 from Xlib import error as xerror
 from Xlib.display import Display
+from Xlib.protocol import event as protocol_event
 from Xlib.xobject.drawable import Window
 
 from j5_macro.backends.base import Rect, WindowInfo
@@ -43,6 +44,51 @@ def find_window(display: Display, title: str) -> Rect | None:
         except (xerror.BadWindow, xerror.BadDrawable, xerror.BadMatch):
             continue  # the window went away while we looked at it
     return None
+
+
+def activate_window(display: Display, title: str) -> bool:
+    """Ask the window manager (EWMH ``_NET_ACTIVE_WINDOW``, source indication 2: a
+    pager, which window managers honour more readily than an application's request) to
+    activate the first visible window whose title contains ``title``. False without
+    such a window; True means the request was sent."""
+    root = display.screen().root
+    for window in _client_windows(display, root):
+        try:
+            if window.get_attributes().map_state != X.IsViewable:
+                continue
+            name = window_title(display, window)
+            if name is None or title not in name:
+                continue
+            event = protocol_event.ClientMessage(
+                window=window, client_type=display.get_atom("_NET_ACTIVE_WINDOW"),
+                data=(32, [2, X.CurrentTime, 0, 0, 0]))
+            root.send_event(event, event_mask=X.SubstructureRedirectMask
+                            | X.SubstructureNotifyMask)
+            display.sync()
+            return True
+        except (xerror.BadWindow, xerror.BadDrawable, xerror.BadMatch):
+            continue  # the window went away while we looked at it
+    return False
+
+
+def window_active(display: Display, title: str) -> bool:
+    """Whether ``_NET_ACTIVE_WINDOW`` of the root is a window whose title contains
+    ``title``."""
+    root = display.screen().root
+    atom = display.get_atom("_NET_ACTIVE_WINDOW", only_if_exists=True)
+    if atom == X.NONE:
+        return False
+    prop = root.get_full_property(atom, X.AnyPropertyType)
+    if prop is None or prop.format != 32 or not len(prop.value):
+        return False
+    wid = int(prop.value[0])
+    if wid == 0:
+        return False
+    try:
+        name = window_title(display, display.create_resource_object("window", wid))
+    except (xerror.BadWindow, xerror.BadDrawable, xerror.BadMatch):
+        return False
+    return name is not None and title in name
 
 
 def list_windows(display: Display) -> list[WindowInfo]:

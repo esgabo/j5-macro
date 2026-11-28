@@ -448,3 +448,46 @@ def test_calls_from_several_threads(x11_backend: Backend) -> None:
     assert errors == []
     x11_backend.move_abs(640, 400)
     assert x11_backend.pointer_position() == (640, 400)
+
+
+# --- activating windows ------------------------------------------------------------------
+
+
+def test_activate_window_asks_the_window_manager(x11_backend: Backend,
+                                                 observer: Observer) -> None:
+    window = observer.create_window(120, 90, 320, 240, wm_name="Untitled - j5 activate")
+    # Without a window manager nobody else may select this on the root.
+    observer.root.change_attributes(event_mask=X.SubstructureRedirectMask)
+    observer.display.sync()
+    try:
+        assert x11_backend.activate_window("j5 activate") is True
+        assert x11_backend.activate_window("no such window j5") is False
+        messages = [e for e in observer.events() if e.type == X.ClientMessage]
+        assert len(messages) == 1
+        message = messages[0]
+        assert message.window.id == window.id
+        assert message.client_type == observer.display.get_atom("_NET_ACTIVE_WINDOW")
+        assert message.data[1][0] == 2  # source indication: a pager
+    finally:
+        observer.root.change_attributes(event_mask=0)
+        observer.display.sync()
+
+
+def test_window_active_reads_net_active_window(x11_backend: Backend,
+                                               observer: Observer) -> None:
+    window = observer.create_window(10, 10, 100, 100, wm_name="j5 focus target")
+    other = observer.create_window(200, 10, 100, 100, wm_name="j5 other target")
+    display = observer.display
+    atom = display.get_atom("_NET_ACTIVE_WINDOW")
+    assert x11_backend.window_active("j5 focus") is False  # no window manager
+    try:
+        observer.root.change_property(atom, display.get_atom("WINDOW"), 32, [window.id])
+        display.sync()
+        assert x11_backend.window_active("j5 focus") is True
+        assert x11_backend.window_active("j5 other") is False
+        observer.root.change_property(atom, display.get_atom("WINDOW"), 32, [other.id])
+        display.sync()
+        assert x11_backend.window_active("j5 focus") is False
+    finally:
+        observer.root.delete_property(atom)
+        display.sync()

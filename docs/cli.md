@@ -409,14 +409,17 @@ $ j5 windows
 ### `j5 screenshot`
 
 ```text
-j5 screenshot [-h] [-o FILE] [--window TITLE] [--region X,Y,W,H] [--json]
+j5 screenshot [-h] [-o FILE] [--window TITLE [--activate]] [--region X,Y,W,H] [--json]
 ```
 
 Saves a PNG of the whole desktop, of a window's client area (`--window`) or of a region
 (relative to the window when both are given) and prints its path. Without `-o` the file
 goes to a new `j5-macro/screenshot-<time>.png` in the system's temporary directory; with
 `-o` an existing file is replaced. For agents, this is how they look at the screen before
-capturing anything.
+capturing anything. With `--activate` the window is first brought to the front (and
+the command waits up to 5 s for it to be the active window), so a covering window
+does not end up in the picture; `capture`, `pick` and `find` take `--activate` with
+`--window` too.
 
 ```console
 $ j5 screenshot --window Notes

@@ -43,7 +43,12 @@ from j5_macro.backends.x11.keys import (
     spare_keycodes,
 )
 from j5_macro.backends.x11.scale import display_scale_from
-from j5_macro.backends.x11.windows import find_window, list_windows
+from j5_macro.backends.x11.windows import (
+    activate_window,
+    find_window,
+    list_windows,
+    window_active,
+)
 
 DEFAULT_REMAP_GRACE_SECONDS = 0.25
 
@@ -355,6 +360,16 @@ class X11Backend:
         with self._lock:
             self._check_open()
             return list_windows(self._display)
+
+    def activate_window(self, title: str) -> bool:
+        with self._lock:
+            self._check_open()
+            return activate_window(self._display, title)
+
+    def window_active(self, title: str) -> bool:
+        with self._lock:
+            self._check_open()
+            return window_active(self._display, title)
 
     def watch_hotkey(self, keys: list[str], callback: Callable[[], None]) -> Callable[[], None]:
         if not keys:

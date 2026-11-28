@@ -365,3 +365,28 @@ def test_real_hotkey_registers_and_unregisters() -> None:
         unwatch()
         # Free again: registering it a second time works.
         backend.watch_hotkey(["ctrl", "alt", "shift", "f23"], lambda: None)()
+
+
+# --- activating windows -----------------------------------------------------------------
+
+
+def test_activate_window_brings_the_topmost_shown_match_to_the_foreground() -> None:
+    backend, api = make(windows_list=[
+        FakeWindow("Notes - hidden", Rect(0, 0, 10, 10), shown=False),
+        FakeWindow("Calculator", Rect(1, 1, 10, 10)),
+        FakeWindow("Untitled - Notes", Rect(0, 0, 800, 600)),
+    ])
+    assert backend.window_active("Notes") is False
+    assert backend.activate_window("Notes") is True
+    assert api.activated == [3]
+    assert backend.window_active("Notes") is True
+    assert backend.window_active("Calculator") is False
+    assert backend.activate_window("Paint") is False
+    assert api.activated == [3]
+
+
+def test_a_refused_activation_leaves_the_window_inactive() -> None:
+    backend, _api = make(windows_list=[FakeWindow("Notes", Rect(0, 0, 10, 10))],
+                        refuse_activation=True)
+    assert backend.activate_window("Notes") is True
+    assert backend.window_active("Notes") is False

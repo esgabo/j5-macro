@@ -42,6 +42,10 @@ class FakeBackend:
     windows: dict[str, Rect] = field(default_factory=dict)
     monitors: list[MonitorScale] | None = None
     """Monitors and their display scales; None is one monitor, :attr:`bounds`, at 1.0."""
+    active: str | None = None
+    """The title of the active window (set by ``activate_window``)."""
+    refuse_activation: bool = False
+    """``activate_window`` finds the window but the "window manager" never grants it."""
     pointer: tuple[int, int] = (0, 0)
     calls: list[Call] = field(default_factory=list)
     held_keys: list[str] = field(default_factory=list)
@@ -134,6 +138,18 @@ class FakeBackend:
     def list_windows(self) -> list[WindowInfo]:
         """:attr:`windows` in insertion order, the first one topmost."""
         return [WindowInfo(name, rect) for name, rect in self.windows.items() if name]
+
+    def activate_window(self, title: str) -> bool:
+        self._record("activate_window", title)
+        name = next((n for n in self.windows if title in n), None)
+        if name is None:
+            return False
+        if not self.refuse_activation:
+            self.active = name
+        return True
+
+    def window_active(self, title: str) -> bool:
+        return self.active is not None and title in self.active
 
     def watch_hotkey(self, keys: list[str], callback: Callable[[], None]) -> Callable[[], None]:
         entry = (list(keys), callback)

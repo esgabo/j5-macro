@@ -50,6 +50,7 @@ Short forms: `type: "text"`, `key: ctrl+s`, `wait_image_in: img/ok.png` (also
 | `wait_image_out` | as `wait_image_in`; waits until the image is no longer visible, else `still_visible` | `gone` (true), `waited_ms` |
 | `wait_window_in` | `title` (required, substring, case-sensitive), `timeout` (10s); waits until such a window is visible, else `window_not_found` | `window` (full title), `bbox` (client area) |
 | `wait_window_out` | `title` (required), `timeout` (10s); waits until no visible window matches, else `still_visible` | `gone` (true), `waited_ms` |
+| `activate_window` | `title` (required), `timeout` (5s); brings the window to the front and waits until it is the active window, else `window_not_found` / `window_not_active`. `window: {title: ..., activate: true}` does it before any step | `window`, `bbox` |
 | `sleep` | `duration` (required; `2s`, `500ms`, `2s±20%`) | `seconds` |
 | `if` | `when` (condition), `then` (steps), `else?` (steps) | `branch` |
 | `loop` | exactly one of `times`, `while`, `for_each` (+ `as`, default `item`); `do` (steps) | `iterations` |

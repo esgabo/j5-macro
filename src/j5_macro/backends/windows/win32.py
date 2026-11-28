@@ -35,6 +35,8 @@ WHEEL_DELTA = 120
 KEYEVENTF_EXTENDEDKEY = 0x0001
 KEYEVENTF_KEYUP = 0x0002
 KEYEVENTF_UNICODE = 0x0004
+VK_MENU = 0x12
+ASFW_ANY = 0xFFFFFFFF
 
 WM_QUIT = 0x0012
 WM_HOTKEY = 0x0312
@@ -179,6 +181,16 @@ class Win32Api(Protocol):
 
     def client_rect(self, hwnd: int) -> Rect | None:
         """The client area in desktop coordinates; None if the window went away."""
+        ...
+
+    def foreground(self) -> int:
+        """The foreground window's handle, 0 when there is none."""
+        ...
+
+    def activate(self, hwnd: int) -> None:
+        """Ask Windows to make the window the foreground window. The system only lets
+        the foreground process do that, so this uses the usual workaround: a synthetic
+        Alt key press and ``AllowSetForegroundWindow`` first."""
         ...
 
     def vk_for_char(self, char: str) -> int | None:
@@ -329,6 +341,18 @@ class User32:
         return Rect(int(origin.x), int(origin.y), int(rect.right - rect.left),
                     int(rect.bottom - rect.top))
 
+    def foreground(self) -> int:
+        return int(self._user32.GetForegroundWindow() or 0)
+
+    def activate(self, hwnd: int) -> None:
+        user32 = self._user32
+        user32.AllowSetForegroundWindow(ASFW_ANY)
+        # A synthetic Alt press lifts the foreground lock for this thread.
+        user32.keybd_event(VK_MENU, 0, 0, 0)
+        user32.keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, 0)
+        user32.BringWindowToTop(hwnd)
+        user32.SetForegroundWindow(hwnd)
+
     def vk_for_char(self, char: str) -> int | None:
         result = int(self._user32.VkKeyScanW(char))
         if result == -1 or result & 0xFF == 0xFF:
@@ -405,6 +429,11 @@ def _declare(user32: Any, dwmapi: Any, kernel32: Any, enum_proc: Any) -> None:
         (user32, "IsIconic", [handle], c.c_int32),
         (user32, "GetClientRect", [handle, p_rect], c.c_int32),
         (user32, "ClientToScreen", [handle, p_point], c.c_int32),
+        (user32, "GetForegroundWindow", [], handle),
+        (user32, "SetForegroundWindow", [handle], c.c_int32),
+        (user32, "BringWindowToTop", [handle], c.c_int32),
+        (user32, "AllowSetForegroundWindow", [c.c_uint32], c.c_int32),
+        (user32, "keybd_event", [c.c_ubyte, c.c_ubyte, c.c_uint32, c.c_size_t], None),
         (user32, "VkKeyScanW", [c.c_wchar], c.c_int16),
         (user32, "MapVirtualKeyW", [c.c_uint32, c.c_uint32], c.c_uint32),
         (user32, "PeekMessageW", [p_msg, handle, c.c_uint32, c.c_uint32, c.c_uint32],

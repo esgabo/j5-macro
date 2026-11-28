@@ -43,6 +43,7 @@ from j5_macro.script.params import (
 )
 from j5_macro.steps.registry import StepRegistry
 from j5_macro.steps.spec import LogLevel, StepError, StepSpec
+from j5_macro.steps.window_steps import activate_requested
 from j5_macro.vision.api import StepVision
 
 MAX_ATTEMPTS = 3
@@ -273,6 +274,7 @@ class Machine:
                                 f"no executor for step type {step.type!r}")
             params = self._resolve_and_start(step, its, step_type.spec)
             ctx = self._context(step, its, number, depth)
+            activate_requested(ctx, params)
             result = step_type.executor(ctx, params)
             self._relax(step, step_type.spec)
             self._step_finished(step, its, self._elapsed_ms(started, paused), result)

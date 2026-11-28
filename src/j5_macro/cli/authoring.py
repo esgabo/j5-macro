@@ -98,8 +98,10 @@ async def load_script(client: EngineClient, script: str, io: Output) -> str:
     return outcome.script_id
 
 
-def window_payload(title: str | None) -> dict[str, Any]:
-    return {} if title is None else {"window": {"title": title}}
+def window_payload(title: str | None, activate: bool = False) -> dict[str, Any]:
+    if title is None:
+        return {}
+    return {"window": {"title": title, **({"activate": True} if activate else {})}}
 
 
 def print_json(io: Output, result: Mapping[str, Any]) -> None:
@@ -127,8 +129,9 @@ async def windows(cmd: Sequence[str], *, as_json: bool, io: Output) -> int:
 
 
 async def screenshot(cmd: Sequence[str], *, output: str | None, window: str | None,
-                     region: list[int] | None, as_json: bool, io: Output) -> int:
-    payload: dict[str, Any] = window_payload(window)
+                     region: list[int] | None, as_json: bool, io: Output,
+                     activate: bool = False) -> int:
+    payload: dict[str, Any] = window_payload(window, activate)
     if output is not None:
         payload["path"] = os.path.abspath(output)
     if region is not None:
@@ -160,6 +163,8 @@ class CaptureOptions:
     transparent: bool = False
     force: bool = False
     as_json: bool = False
+    activate: bool = False
+    """Bring ``window`` to the front first."""
 
 
 async def capture(cmd: Sequence[str], options: CaptureOptions, *, io: Output) -> int:
@@ -167,7 +172,7 @@ async def capture(cmd: Sequence[str], options: CaptureOptions, *, io: Output) ->
         raise CliError("give either -o FILE or --embed SCRIPT --name NAME", ExitCode.USAGE)
     if (options.embed is None) != (options.name is None):
         raise CliError("--embed and --name go together", ExitCode.USAGE)
-    payload: dict[str, Any] = window_payload(options.window)
+    payload: dict[str, Any] = window_payload(options.window, options.activate)
     payload.update(overwrite=options.force, padding=options.padding,
                    transparent=options.transparent)
     if options.bbox is not None:
@@ -213,10 +218,12 @@ async def capture(cmd: Sequence[str], options: CaptureOptions, *, io: Output) ->
 # --- j5 pick ----------------------------------------------------------------------------
 
 
-async def pick(cmd: Sequence[str], *, window: str | None, as_json: bool, io: Output) -> int:
+async def pick(cmd: Sequence[str], *, window: str | None, as_json: bool, io: Output,
+               activate: bool = False) -> int:
     async with engine(cmd, io) as client:
         io.note("j5: click a point on the screen (Escape cancels)")
-        result = await call(client, "pick_point", window_payload(window), interactive=True)
+        result = await call(client, "pick_point", window_payload(window, activate),
+                            interactive=True)
     if as_json:
         print_json(io, result)
         return ExitCode.OK
@@ -247,13 +254,15 @@ class FindOptions:
     as_json: bool = False
     all: bool = False
     """List every match, not only the best one."""
+    activate: bool = False
+    """Bring ``window`` to the front first."""
 
 
 async def find(cmd: Sequence[str], image: str, options: FindOptions, *, io: Output) -> int:
     if image.startswith("#") and options.script is None:
         raise CliError(f"{image} is an embedded image: give its script with --script",
                        ExitCode.USAGE)
-    payload: dict[str, Any] = window_payload(options.window)
+    payload: dict[str, Any] = window_payload(options.window, options.activate)
     payload.update(threshold=options.threshold, scale=options.scale, show=options.show,
                    show_ms=options.show_ms)
     if options.all:

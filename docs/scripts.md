@@ -398,6 +398,36 @@ Keep `wait_image_in`'s result with `as` to act on the match later (`click: {at:
 The window waits take `title` (required; short form `wait_window_in: Mousepad`) and
 `timeout`. Waiting for a window to have the keyboard focus is not supported yet.
 
+### activate_window
+
+```yaml
+- id: front
+  activate_window: {title: "CIQ Simulator", timeout: 5s}
+```
+
+j5 reads the screen and sends real input, so its window has to be visible and on top.
+If another window covers it (an agent's chat window, say), screenshots and image
+searches see the wrong pixels and clicks by `x`/`y` land in the covering window.
+`activate_window` asks the window manager to bring the first visible window whose title
+contains `title` to the front and waits until it is the active window. Short form:
+`activate_window: Notes`. It needs a backend that finds windows (X11 needs an EWMH window
+manager; a bare Xvfb has none, so nothing can be activated there).
+
+It fails with `window_not_found` when no window matches within `timeout` (5s by default;
+the common `timeout` replaces it) and with `window_not_active` when a window matched but
+the window manager did not make it active (focus-stealing prevention, for instance). The
+result is `{window, bbox}` as in `wait_window_in`. A dry run only looks the window up.
+
+To activate the window of a step in the same breath, add `activate: true` to its
+`window`; it is done once before the step starts, with the same timeout and errors:
+
+```yaml
+- click: {window: {title: "CIQ Simulator", activate: true}, x: 22, y: 300}
+```
+
+On the command line, `--activate` does the same for `--window` in `j5 screenshot`,
+`j5 capture`, `j5 pick` and `j5 find`.
+
 ### sleep
 
 Waits for a duration.
@@ -613,7 +643,8 @@ describes these fields too (`$defs/<type>_result`).
 
 - **Coordinates.** `x` and `y` are physical pixels on the virtual desktop, which spans
   every screen; they can be negative on multi-monitor setups.
-- **Windows.** With `window: {title: ...}`, `x`, `y` and `region` are relative to the
+- **Windows.** With `window: {title: ...}` (add `activate: true` to bring it to the front
+  first, see [`activate_window`](#activate_window)), `x`, `y` and `region` are relative to the
   top-left corner of the window's content area (inside its title bar and borders), looked
   up when the step runs. The first visible window whose title contains the text is used
   (case-sensitive). No match fails the step with `window_not_found`; steps that wait
