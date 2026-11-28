@@ -163,10 +163,10 @@ class BoundInput:
         self._session.move(x, y, profile=self._profile.mouse, rng=self._rng, target=target)
 
     def click(self, x: int, y: int, *, button: Button = Button.LEFT, clicks: int = 1,
-              target: Rect | None = None) -> None:
+              target: Rect | None = None, hold: float | None = None) -> None:
         self._require_pointer()
         self._session.click(x, y, button=button, clicks=clicks, profile=self._profile.mouse,
-                            rng=self._rng, target=target)
+                            rng=self._rng, target=target, hold=hold)
 
     def drag(self, start: tuple[int, int], end: tuple[int, int], *,
              button: Button = Button.LEFT) -> None:

@@ -303,3 +303,32 @@ def test_valid_selections_load() -> None:
             then: [{log: x}]
         - click: {image: a.png, hover: {image: b.png, timeout: 1s, threshold: 0.8}, dwell: 1s}
         """) == []
+
+
+def test_hold_is_passed_to_the_click_and_reported(tmp_path: Path) -> None:
+    run = run_steps(tmp_path, "- click: {x: 10, y: 20, hold: 2s}\n", FakeToolkit())
+    assert run.join().status == "completed"
+    assert run.factory.session.holds == [2.0]
+    assert finished(run)["hold"] == 2.0
+
+
+def test_click_without_hold_reports_none(tmp_path: Path) -> None:
+    run = run_steps(tmp_path, "- click: {x: 10, y: 20}\n", FakeToolkit())
+    assert run.join().status == "completed"
+    assert run.factory.session.holds == [None]
+    assert "hold" not in finished(run)
+
+
+def test_hold_with_several_clicks_is_rejected_when_loading(tmp_path: Path) -> None:
+    result = load_script("steps:\n  - click: {x: 10, y: 20, clicks: 2, hold: 1s}\n",
+                         lookup=REGISTRY.spec, check=REGISTRY.check_params)
+    assert result.script is None
+    assert result.errors[0].code == "validation_failed"
+    assert result.errors[0].details == {"param": "hold"}
+
+
+def test_dry_run_describes_the_hold(tmp_path: Path) -> None:
+    run = run_steps(tmp_path, "- click: {x: 10, y: 20, hold: 2s}\n", FakeToolkit(),
+                    mode="dry")
+    assert run.join().status == "completed"
+    assert "holding the button 2s" in finished(run)["description"]

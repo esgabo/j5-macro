@@ -107,11 +107,13 @@ class MasterSession:
                                                    target=target))
 
     def click(self, x: int, y: int, *, button: Button, clicks: int, profile: MouseProfile,
-              rng: random.Random, target: Rect | None = None) -> None:
+              rng: random.Random, target: Rect | None = None,
+              hold: float | None = None) -> None:
 
         def body(pressed: list[str]) -> None:
             self._move_to(x, y, profile, rng, target=target)
-            plan = plan_click(button, clicks, profile, rng)
+            plan = plan_click(button, clicks, profile, rng,
+                              None if hold is None else hold * 1000.0)
             start = self._clock()
             for action in plan.actions:
                 self._wait_until(start, action.t_ms)
