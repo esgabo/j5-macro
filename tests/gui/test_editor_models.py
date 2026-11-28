@@ -136,7 +136,7 @@ def test_palette_groups_put_plugin_steps_last_and_filter() -> None:
     every = [t.name for _, types in groups for t in types]
     assert sorted(every) == sorted(t.name for t in registry)
     assert [(g, [t.name for t in ts]) for g, ts in palette_groups(registry, "WINDOW")] == [
-        ("Wait", ["wait_window_in", "wait_window_out"])]
+        ("Wait", ["wait_window_in", "wait_window_out", "activate_window"])]
     assert palette_groups(registry, "notification")[0][0] == PLUGINS_GROUP
 
 

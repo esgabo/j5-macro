@@ -216,3 +216,20 @@ def test_windows_and_screenshot_text(fake_engine: Any) -> None:
     run(authoring.screenshot(["engine"], output=None, window="Notes", region=None,
                              as_json=True, io=io_))
     assert json.loads(out.getvalue())["path"] == "/tmp/a.png"
+
+
+def test_activate_goes_inside_the_window_of_the_payload(fake_engine: Any) -> None:
+    client = fake_engine({"screenshot": {"path": "/tmp/a.png", "bbox": [0, 30, 800, 570],
+                                         "display_scale": 1.0}})
+    io_, _out, _err = output()
+    run(authoring.screenshot(["engine"], output=None, window="Notes", region=None,
+                             as_json=True, io=io_, activate=True))
+    run(authoring.screenshot(["engine"], output=None, window="Notes", region=None,
+                             as_json=True, io=io_))
+    assert client.calls[0][1]["window"] == {"title": "Notes", "activate": True}
+    assert client.calls[1][1]["window"] == {"title": "Notes"}
+
+
+def test_activate_needs_a_window() -> None:
+    from j5_macro.cli.main import main
+    assert main(["screenshot", "--activate"]) == 2

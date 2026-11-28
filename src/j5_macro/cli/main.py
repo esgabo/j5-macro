@@ -192,6 +192,9 @@ def _authoring_parsers(sub: Any) -> None:
                            "temporary directory); an existing file is replaced")
     shot.add_argument("--window", metavar="TITLE",
                       help="the window whose title contains TITLE: its client area")
+    shot.add_argument("--activate", action="store_true",
+                      help="bring the --window window to the front first (waits until it "
+                           "is the active window), so the pixels are its own")
     shot.add_argument("--region", metavar="X,Y,W,H", type=_rect,
                       help="only this rectangle (relative to --window when given)")
     shot.add_argument("--json", action="store_true", help="print the engine's answer")
@@ -211,6 +214,9 @@ def _authoring_parsers(sub: Any) -> None:
     cap.add_argument("--window", metavar="TITLE",
                      help="the window whose title contains TITLE: --bbox is relative to "
                           "its client area")
+    cap.add_argument("--activate", action="store_true",
+                      help="bring the --window window to the front first (waits until it "
+                           "is the active window), so the pixels are its own")
     cap.add_argument("--bbox", metavar="X,Y,W,H", type=_rect,
                      help="capture this rectangle without the overlay (for scripts and "
                           "agents)")
@@ -230,6 +236,9 @@ def _authoring_parsers(sub: Any) -> None:
         epilog=AUTHORING_HELP, formatter_class=formatter)
     pick.add_argument("--window", metavar="TITLE",
                       help="report the point relative to this window's client area")
+    pick.add_argument("--activate", action="store_true",
+                      help="bring the --window window to the front first (waits until it "
+                           "is the active window), so the pixels are its own")
     pick.add_argument("--json", action="store_true", help="print the engine's answer")
 
     find = sub.add_parser(
@@ -243,6 +252,9 @@ def _authoring_parsers(sub: Any) -> None:
                       help="search as this script's steps do: IMAGE relative to its "
                            "directory, #NAME from its images, its capture_scale")
     find.add_argument("--window", metavar="TITLE", help="search this window's client area")
+    find.add_argument("--activate", action="store_true",
+                      help="bring the --window window to the front first (waits until it "
+                           "is the active window), so the pixels are its own")
     find.add_argument("--region", metavar="X,Y,W,H", type=_rect,
                       help="search this rectangle (relative to --window when given)")
     find.add_argument("--threshold", type=float, default=0.9,
@@ -583,23 +595,25 @@ AUTHORING_COMMANDS = ("windows", "screenshot", "capture", "pick", "find")
 def _authoring(args: argparse.Namespace, cmd: list[str], io: Output) -> int:
     from j5_macro.cli import authoring
 
+    if getattr(args, "activate", False) and not args.window:
+        raise CliError("--activate needs --window", ExitCode.USAGE)
     if args.command == "windows":
         return commands.run_sync(authoring.windows(cmd, as_json=args.json, io=io))
     if args.command == "screenshot":
         return commands.run_sync(authoring.screenshot(
             cmd, output=args.output, window=args.window, region=args.region,
-            as_json=args.json, io=io))
+            as_json=args.json, io=io, activate=args.activate))
     if args.command == "capture":
         if args.padding < 0:
             raise CliError("--padding must not be negative", ExitCode.USAGE)
         options = authoring.CaptureOptions(
             output=args.output, embed=args.embed, name=args.name, window=args.window,
             bbox=args.bbox, padding=args.padding, transparent=args.transparent,
-            force=args.force, as_json=args.json)
+            force=args.force, as_json=args.json, activate=args.activate)
         return commands.run_sync(authoring.capture(cmd, options, io=io))
     if args.command == "pick":
         return commands.run_sync(authoring.pick(cmd, window=args.window, as_json=args.json,
-                                                io=io))
+                                                io=io, activate=args.activate))
     if not 0 <= args.threshold <= 1:
         raise CliError("--threshold must be between 0 and 1", ExitCode.USAGE)
     if not 0 < args.scale < float("inf"):
@@ -609,7 +623,8 @@ def _authoring(args: argparse.Namespace, cmd: list[str], io: Output) -> int:
     find = authoring.FindOptions(
         script=args.script, window=args.window, region=args.region,
         threshold=args.threshold, scale=args.scale, display_scale=args.display_scale,
-        show=args.show, show_ms=args.show_ms, as_json=args.json, all=args.all)
+        show=args.show, show_ms=args.show_ms, as_json=args.json, all=args.all,
+        activate=args.activate)
     return commands.run_sync(authoring.find(cmd, args.image, find, io=io))
 
 

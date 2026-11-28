@@ -26,6 +26,8 @@ EXAMPLES: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
                                                                "threshold": "high"}),
     "wait_window_in": ({"title": "Mousepad"}, {"title": "Mousepad", "active": True}),
     "wait_window_out": ({"title": "Save as", "timeout": "5s"}, {}),
+    "activate_window": ({"title": "Notes", "timeout": "5s"}, {"title": "Notes",
+                                                              "timeout": "soon"}),
     "sleep": ({"duration": "2s±20%"}, {"duration": "2"}),
     "if": ({"when": "x > 1"}, {"when": {"a": 1, "b": 2}}),
     "loop": ({"times": 3}, {"times": 3, "until": "x"}),
@@ -78,6 +80,7 @@ def test_shorthands_and_blocks():
                          "type": "text", "key": "press", "wait_image_in": "image",
                          "wait_image_out": "image", "wait_window_in": "title",
                          "wait_window_out": "title",
+                         "activate_window": "title",
                          "sleep": "duration", "if": None, "loop": None, "set": None,
                          "log": "message", "pause": "message", "exec": "command"}
     if_spec, loop_spec = REGISTRY.spec("if"), REGISTRY.spec("loop")

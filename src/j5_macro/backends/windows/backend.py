@@ -265,6 +265,25 @@ class WindowsBackend:
                     found.append(WindowInfo(title, rect))
             return found
 
+    def activate_window(self, title: str) -> bool:
+        """Bring the topmost visible window whose title contains ``title`` to the
+        foreground. False without such a window; True means the request was made."""
+        with self._lock:
+            self._check_open()
+            api = self._api
+            for hwnd in api.windows():
+                if hwnd and title in api.window_title(hwnd) and api.window_shown(hwnd):
+                    api.activate(hwnd)
+                    return True
+            return False
+
+    def window_active(self, title: str) -> bool:
+        """Whether the foreground window's title contains ``title``."""
+        with self._lock:
+            self._check_open()
+            hwnd = self._api.foreground()
+            return bool(hwnd) and title in self._api.window_title(hwnd)
+
     def watch_hotkey(self, keys: list[str], callback: Callable[[], None]) -> Callable[[], None]:
         if not keys:
             raise ValueError("a hotkey needs at least one key")

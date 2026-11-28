@@ -548,6 +548,9 @@ class WindowRef(Payload):
     ``title``."""
 
     title: str
+    activate: bool = False
+    """Bring the window to the front (and wait until it is the active one) before using
+    it, as ``window: {title: ..., activate: true}`` does in a step."""
 
     def check(self, path: str) -> None:
         if not self.title:

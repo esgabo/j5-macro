@@ -229,6 +229,14 @@ class RunVision:
         backend = self.windows_backend("window lookups")
         return next((w for w in backend.list_windows() if title in w.title), None)
 
+    def request_activation(self, title: str) -> bool:
+        """Ask the window manager to bring the window to the front; False when none
+        matches."""
+        return self.windows_backend("window activation").activate_window(title)
+
+    def is_active(self, title: str) -> bool:
+        return self.windows_backend("window activation").window_active(title)
+
     def window_rect(self, window: Any) -> Rect:
         title = window.get("title") if isinstance(window, Mapping) else None
         if not isinstance(title, str) or not title:
@@ -418,6 +426,36 @@ class BoundVision:
             return StepError(ErrorCode.WINDOW_NOT_FOUND,
                              f"no visible window whose title contains {title!r} "
                              f"appeared in {timeout:g}s", {"title": title, "timeout": timeout})
+
+        return self._poll(timeout, interval, attempt, timed_out)[0]
+
+    def activate_window(self, title: str, *, timeout: float,
+                        interval: float = DEFAULT_INTERVAL) -> WindowInfo:
+        """Asks for the window to come to the front, then looks every ``interval`` until
+        it is the active window."""
+        timeout = self._timeout(timeout)
+        asked = False
+
+        def attempt(number: int, final: _Final) -> WindowInfo | None:
+            nonlocal asked
+            if not asked:
+                if not self._run.request_activation(title):
+                    return None  # not there yet
+                asked = True
+            if not self._run.is_active(title):
+                return None
+            return self._run.find_window(title)
+
+        def timed_out(attempts: int) -> StepError:
+            if not asked:
+                return StepError(ErrorCode.WINDOW_NOT_FOUND,
+                                 f"no visible window whose title contains {title!r} "
+                                 f"appeared in {timeout:g}s",
+                                 {"title": title, "timeout": timeout})
+            return StepError(ErrorCode.WINDOW_NOT_ACTIVE,
+                             f"the window manager did not make the window whose title "
+                             f"contains {title!r} the active window in {timeout:g}s",
+                             {"title": title, "timeout": timeout})
 
         return self._poll(timeout, interval, attempt, timed_out)[0]
 

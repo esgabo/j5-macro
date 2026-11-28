@@ -202,6 +202,17 @@ class StepVision(Protocol):
         ``timeout`` replaces ``timeout``."""
         ...
 
+    def activate_window(self, title: str, *, timeout: float,
+                        interval: float = DEFAULT_INTERVAL) -> WindowInfo:
+        """Bring the topmost visible window whose title contains ``title`` to the front
+        and wait until it is the active window; returns it (full title, client area).
+        A window that is not there yet is waited for like the active state. Raises
+        StepError ``window_not_found`` when none appeared in ``timeout`` and
+        ``window_not_active`` when the window manager did not grant the request in time,
+        ``capability_missing`` without a backend with the ``windows`` capability. The
+        step's common ``timeout`` replaces ``timeout``."""
+        ...
+
     def wait_window_gone(self, title: str, *, timeout: float,
                          interval: float = DEFAULT_INTERVAL) -> float:
         """Look for the window until none matches, outside dry runs; returns the

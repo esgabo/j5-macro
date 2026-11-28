@@ -68,7 +68,8 @@ class Capabilities:
     char_input: bool
     screen_capture: bool
     windows: bool = False
-    """``find_window`` and ``list_windows`` work (window-relative coordinates)."""
+    """``find_window``, ``list_windows``, ``activate_window`` and ``window_active`` work
+    (window-relative coordinates, bringing a window to the front)."""
     hotkey: bool = False
     """``watch_hotkey`` works (global emergency stop key)."""
     display_scale: bool = False
@@ -160,6 +161,18 @@ class Backend(Protocol):
     def list_windows(self) -> list[WindowInfo]:
         """Every visible top-level window with a non-empty title, topmost first, with its
         client area in desktop coordinates (capability ``windows``)."""
+        ...
+
+    def activate_window(self, title: str) -> bool:
+        """Ask the window manager to bring the topmost visible window whose title
+        contains ``title`` (case-sensitive) to the front and give it the focus. Returns
+        False when no such window exists; True means the request was sent, not that it
+        was granted: check with :meth:`window_active` (capability ``windows``)."""
+        ...
+
+    def window_active(self, title: str) -> bool:
+        """Whether the active (focused, foreground) window's title contains ``title``
+        (capability ``windows``)."""
         ...
 
     def watch_hotkey(self, keys: list[str], callback: Callable[[], None]) -> Callable[[], None]:

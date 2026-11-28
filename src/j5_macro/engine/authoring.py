@@ -16,6 +16,7 @@ import contextlib
 import os
 import tempfile
 import threading
+import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -57,6 +58,8 @@ from j5_macro.vision.api import Frame, Match, ToolkitFactory, VisionToolkit
 from j5_macro.vision.selection import Selection
 
 SCREENSHOT_DIR = "j5-macro"
+ACTIVATE_TIMEOUT = 5.0
+"""Seconds `activate: true` waits for a window to become the active one."""
 """Default screenshots go in this directory of the system's temporary directory."""
 SHUTDOWN_WAIT_S = 5.0
 """How long end of input waits for an open overlay to close and answer."""
@@ -219,7 +222,19 @@ class Authoring:
         if window is None:
             return None
         with step_errors():
-            return self.vision()[0].window_rect({"title": window.title})
+            vision = self.vision()[0]
+            self.activate(vision, window)
+            return vision.window_rect({"title": window.title})
+
+    def activate(self, vision: RunVision, window: WindowRef | None) -> None:
+        """Bring ``window`` to the front when it asks for it (errors as in steps, so call
+        it inside ``step_errors``)."""
+        if window is None or not window.activate:
+            return
+        bound = BoundVision(vision, step_id="activate_window", step_timeout=None,
+                            wait=time.sleep, check_stop=lambda: None,
+                            log=lambda _l, _m: None, paused=lambda: 0.0)
+        bound.activate_window(window.title, timeout=ACTIVATE_TIMEOUT)
 
     def windows(self) -> list[WindowInfo]:
         """The backend's visible windows, topmost first; empty when it cannot tell."""
@@ -624,6 +639,8 @@ class Authoring:
                             wait=lambda _s: None, check_stop=lambda: None,
                             log=lambda _l, _m: None, paused=lambda: 0.0)
         window = None if payload.window is None else {"title": payload.window.title}
+        with step_errors():
+            self.activate(vision, payload.window)
         # ``all`` searches as a step with ``pick: best`` does: the same best match, plus
         # every match in reading order.
         select = Selection(pick="best") if payload.all else None

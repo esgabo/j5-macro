@@ -90,14 +90,14 @@ COMMAND_EXAMPLES: dict[str, dict[str, Any]] = {
     "get_run": {"run_id": "r-1", "from_seq": 0},
     "delete_run": RUN,
     "list_windows": {},
-    "screenshot": {"path": "shot.png", "window": {"title": "Notes"},
+    "screenshot": {"path": "shot.png", "window": {"title": "Notes", "activate": False},
                    "region": [0, 0, 100, 50]},
-    "capture_region": {"bbox": [10, 20, 30, 40], "window": {"title": "Notes"},
+    "capture_region": {"bbox": [10, 20, 30, 40], "window": {"title": "Notes", "activate": False},
                        "script_id": "s", "name": "save", "overwrite": True, "padding": 2,
                        "transparent": True},
-    "pick_point": {"window": {"title": "Notes"}},
+    "pick_point": {"window": {"title": "Notes", "activate": True}},
     "find_image": {"image": "#save", "script_id": "s", "threshold": 0.8, "scale": 1.0,
-                   "region": [0, 0, 400, 300], "window": {"title": "Notes"},
+                   "region": [0, 0, 400, 300], "window": {"title": "Notes", "activate": False},
                    "display_scale": 1.5, "show": True, "show_ms": 1000, "all": True},
 }
 RESULT_EXAMPLES: dict[str, dict[str, Any]] = {

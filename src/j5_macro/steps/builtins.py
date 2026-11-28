@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from j5_macro.steps import basic, control, input_steps, programs, waits
+from j5_macro.steps import basic, control, input_steps, programs, waits, window_steps
 from j5_macro.steps.registry import ParamCheck, PluginReport, StepRegistry
 from j5_macro.steps.spec import StepType
 
@@ -17,6 +17,7 @@ BUILTINS: tuple[tuple[StepType, ParamCheck | None], ...] = (
     (waits.WAIT_IMAGE_OUT, waits.check_image_wait),
     (waits.WAIT_WINDOW_IN, waits.check_wait_window),
     (waits.WAIT_WINDOW_OUT, waits.check_wait_window),
+    (window_steps.ACTIVATE_WINDOW, window_steps.check_activate_window),
     (basic.SLEEP, None),
     (control.IF, None),
     (control.LOOP, control.check_loop),

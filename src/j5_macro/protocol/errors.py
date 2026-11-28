@@ -34,6 +34,9 @@ class ErrorCode(StrEnum):
     WINDOW_NOT_FOUND = "window_not_found"
     """No visible window matches a step's ``window`` or ``wait_window_in``'s ``title``
     (``details.title``; ``details.timeout`` when the step waited)."""
+    WINDOW_NOT_ACTIVE = "window_not_active"
+    """A window was found and asked to come to the front, but the window manager did
+    not make it the active window in time (``details.title``, ``details.timeout``)."""
     STILL_VISIBLE = "still_visible"
     """``wait_image_out`` or ``wait_window_out`` ran out of time with its target still
     there (``details.timeout`` and ``details.image`` or ``details.title``)."""
