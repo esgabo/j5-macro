@@ -37,6 +37,8 @@ KEYEVENTF_KEYUP = 0x0002
 KEYEVENTF_UNICODE = 0x0004
 VK_MENU = 0x12
 ASFW_ANY = 0xFFFFFFFF
+SWP_NOZORDER = 0x0004
+SWP_NOACTIVATE = 0x0010
 
 WM_QUIT = 0x0012
 WM_HOTKEY = 0x0312
@@ -181,6 +183,11 @@ class Win32Api(Protocol):
 
     def client_rect(self, hwnd: int) -> Rect | None:
         """The client area in desktop coordinates; None if the window went away."""
+        ...
+
+    def place(self, hwnd: int, rect: Rect) -> None:
+        """Move and resize the window so that its client area is ``rect``: the frame
+        around the client area (title bar, borders) is kept."""
         ...
 
     def foreground(self) -> int:
@@ -341,6 +348,18 @@ class User32:
         return Rect(int(origin.x), int(origin.y), int(rect.right - rect.left),
                     int(rect.bottom - rect.top))
 
+    def place(self, hwnd: int, rect: Rect) -> None:
+        client = self.client_rect(hwnd)
+        outer = RECT()
+        if client is None or not self._user32.GetWindowRect(hwnd, ctypes.byref(outer)):
+            return
+        left, top = client.x - int(outer.left), client.y - int(outer.top)
+        extra_w = int(outer.right - outer.left) - client.width
+        extra_h = int(outer.bottom - outer.top) - client.height
+        self._user32.SetWindowPos(hwnd, None, rect.x - left, rect.y - top,
+                                  rect.width + extra_w, rect.height + extra_h,
+                                  SWP_NOZORDER | SWP_NOACTIVATE)
+
     def foreground(self) -> int:
         return int(self._user32.GetForegroundWindow() or 0)
 
@@ -429,6 +448,9 @@ def _declare(user32: Any, dwmapi: Any, kernel32: Any, enum_proc: Any) -> None:
         (user32, "IsIconic", [handle], c.c_int32),
         (user32, "GetClientRect", [handle, p_rect], c.c_int32),
         (user32, "ClientToScreen", [handle, p_point], c.c_int32),
+        (user32, "GetWindowRect", [handle, p_rect], c.c_int32),
+        (user32, "SetWindowPos", [handle, handle, c.c_int32, c.c_int32, c.c_int32,
+                                  c.c_int32, c.c_uint32], c.c_int32),
         (user32, "GetForegroundWindow", [], handle),
         (user32, "SetForegroundWindow", [handle], c.c_int32),
         (user32, "BringWindowToTop", [handle], c.c_int32),

@@ -47,6 +47,7 @@ from j5_macro.backends.x11.windows import (
     activate_window,
     find_window,
     list_windows,
+    place_window,
     window_active,
 )
 
@@ -365,6 +366,11 @@ class X11Backend:
         with self._lock:
             self._check_open()
             return activate_window(self._display, title)
+
+    def place_window(self, title: str, rect: Rect) -> bool:
+        with self._lock:
+            self._check_open()
+            return place_window(self._display, title, rect)
 
     def window_active(self, title: str) -> bool:
         with self._lock:

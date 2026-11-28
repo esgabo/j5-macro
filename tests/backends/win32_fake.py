@@ -39,6 +39,8 @@ class FakeWin32:
     foreground_hwnd: int = 0
     activated: list[int] = field(default_factory=list)
     refuse_activation: bool = False
+    placed: list[tuple[int, Rect]] = field(default_factory=list)
+    refuse_placement: bool = False
     taken_hotkeys: set[tuple[int, int]] = field(default_factory=set)
     registered: dict[int, tuple[int, int, int]] = field(default_factory=dict)
     """Hotkey id → (modifiers, vk, thread id)."""
@@ -79,6 +81,11 @@ class FakeWin32:
 
     def client_rect(self, hwnd: int) -> Rect | None:
         return self.windows_list[hwnd - 1].client
+
+    def place(self, hwnd: int, rect: Rect) -> None:
+        self.placed.append((hwnd, rect))
+        if not self.refuse_placement:
+            self.windows_list[hwnd - 1].client = rect
 
     def foreground(self) -> int:
         return self.foreground_hwnd

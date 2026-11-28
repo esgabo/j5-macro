@@ -68,8 +68,9 @@ class Capabilities:
     char_input: bool
     screen_capture: bool
     windows: bool = False
-    """``find_window``, ``list_windows``, ``activate_window`` and ``window_active`` work
-    (window-relative coordinates, bringing a window to the front)."""
+    """``find_window``, ``list_windows``, ``activate_window``, ``window_active`` and
+    ``place_window`` work (window-relative coordinates, bringing a window to the front,
+    moving and resizing it)."""
     hotkey: bool = False
     """``watch_hotkey`` works (global emergency stop key)."""
     display_scale: bool = False
@@ -168,6 +169,14 @@ class Backend(Protocol):
         contains ``title`` (case-sensitive) to the front and give it the focus. Returns
         False when no such window exists; True means the request was sent, not that it
         was granted: check with :meth:`window_active` (capability ``windows``)."""
+        ...
+
+    def place_window(self, title: str, rect: Rect) -> bool:
+        """Ask the window manager to give the topmost visible window whose title contains
+        ``title`` a client area of ``rect`` (desktop coordinates, the same rectangle
+        ``find_window`` reports). Returns False when no such window exists; True means
+        the request was made, not that it was granted: look at ``find_window`` again
+        (capability ``windows``)."""
         ...
 
     def window_active(self, title: str) -> bool:

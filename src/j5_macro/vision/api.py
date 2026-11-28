@@ -213,6 +213,19 @@ class StepVision(Protocol):
         step's common ``timeout`` replaces ``timeout``."""
         ...
 
+    def place_window(self, title: str, *, timeout: float,
+                     position: tuple[int, int] | None = None,
+                     size: tuple[int, int] | None = None,
+                     interval: float = DEFAULT_INTERVAL) -> WindowInfo:
+        """Move the window to ``position`` (the client area's top-left, on the desktop)
+        and/or resize it to ``size`` (the client area), keeping what is not given, and
+        wait until it has exactly that geometry; returns it. Raises StepError
+        ``window_not_found`` when no window appeared in ``timeout``,
+        ``window_not_placed`` when the window manager did not apply the geometry in time
+        and ``capability_missing`` without a backend with the ``windows`` capability. The
+        step's common ``timeout`` replaces ``timeout``."""
+        ...
+
     def wait_window_gone(self, title: str, *, timeout: float,
                          interval: float = DEFAULT_INTERVAL) -> float:
         """Look for the window until none matches, outside dry runs; returns the

@@ -234,6 +234,11 @@ class RunVision:
         matches."""
         return self.windows_backend("window activation").activate_window(title)
 
+    def request_placement(self, title: str, rect: Rect) -> bool:
+        """Ask the window manager for the window's new client area; False when none
+        matches."""
+        return self.windows_backend("window placement").place_window(title, rect)
+
     def is_active(self, title: str) -> bool:
         return self.windows_backend("window activation").window_active(title)
 
@@ -296,6 +301,10 @@ class RunVision:
 
     def emit_search(self, event: ImageSearchEvent) -> None:
         self._emit("image_search", event.to_json())
+
+
+def _rect_text(rect: Rect) -> str:
+    return f"[{rect.x}, {rect.y}, {rect.width}, {rect.height}]"
 
 
 class BoundVision:
@@ -456,6 +465,54 @@ class BoundVision:
                              f"the window manager did not make the window whose title "
                              f"contains {title!r} the active window in {timeout:g}s",
                              {"title": title, "timeout": timeout})
+
+        return self._poll(timeout, interval, attempt, timed_out)[0]
+
+    def place_window(self, title: str, *, timeout: float,
+                     position: tuple[int, int] | None = None,
+                     size: tuple[int, int] | None = None,
+                     interval: float = DEFAULT_INTERVAL) -> WindowInfo:
+        """Asks for the geometry (what is not given stays as the window has it), then
+        looks every ``interval`` until the window has it."""
+        timeout = self._timeout(timeout)
+        wanted: Rect | None = None
+        seen: list[Rect] = []
+
+        def attempt(number: int, final: _Final) -> WindowInfo | None:
+            nonlocal wanted
+            found = self._run.find_window(title)
+            if found is None:
+                return None  # not there yet
+            seen[:] = [found.rect]
+            if wanted is None:
+                current = found.rect
+                x, y = current.x, current.y
+                if position is not None:
+                    x, y = position
+                width, height = current.width, current.height
+                if size is not None:
+                    width, height = size
+                wanted = Rect(x, y, width, height)
+                if not self._run.request_placement(title, wanted):
+                    wanted = None
+                    return None
+            return found if found.rect == wanted else None
+
+        def timed_out(attempts: int) -> StepError:
+            if wanted is None:
+                return StepError(ErrorCode.WINDOW_NOT_FOUND,
+                                 f"no visible window whose title contains {title!r} "
+                                 f"appeared in {timeout:g}s",
+                                 {"title": title, "timeout": timeout})
+            actual = seen[0]
+            return StepError(
+                ErrorCode.WINDOW_NOT_PLACED,
+                f"the window manager did not give the window whose title contains "
+                f"{title!r} the client area {_rect_text(wanted)} in {timeout:g}s (it has "
+                f"{_rect_text(actual)})",
+                {"title": title, "timeout": timeout,
+                 "expected": [wanted.x, wanted.y, wanted.width, wanted.height],
+                 "actual": [actual.x, actual.y, actual.width, actual.height]})
 
         return self._poll(timeout, interval, attempt, timed_out)[0]
 

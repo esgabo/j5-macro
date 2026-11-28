@@ -390,3 +390,14 @@ def test_a_refused_activation_leaves_the_window_inactive() -> None:
                         refuse_activation=True)
     assert backend.activate_window("Notes") is True
     assert backend.window_active("Notes") is False
+
+
+def test_place_window_asks_for_the_client_area_of_the_topmost_shown_match() -> None:
+    backend, api = make(windows_list=[
+        FakeWindow("Notes - hidden", Rect(0, 0, 10, 10), shown=False),
+        FakeWindow("Untitled - Notes", Rect(0, 0, 800, 600)),
+    ])
+    assert backend.place_window("Notes", Rect(5, 6, 300, 200)) is True
+    assert api.placed == [(2, Rect(5, 6, 300, 200))]
+    assert backend.find_window("Untitled") == Rect(5, 6, 300, 200)
+    assert backend.place_window("Paint", Rect(0, 0, 1, 1)) is False

@@ -28,6 +28,9 @@ EXAMPLES: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
     "wait_window_out": ({"title": "Save as", "timeout": "5s"}, {}),
     "activate_window": ({"title": "Notes", "timeout": "5s"}, {"title": "Notes",
                                                               "timeout": "soon"}),
+    "move_window": ({"title": "Notes", "x": 10, "y": 20}, {"title": "Notes", "x": 10}),
+    "resize_window": ({"title": "Notes", "width": 800, "height": 600},
+                      {"title": "Notes", "width": "wide", "height": 600}),
     "sleep": ({"duration": "2s±20%"}, {"duration": "2"}),
     "if": ({"when": "x > 1"}, {"when": {"a": 1, "b": 2}}),
     "loop": ({"times": 3}, {"times": 3, "until": "x"}),
@@ -80,7 +83,8 @@ def test_shorthands_and_blocks():
                          "type": "text", "key": "press", "wait_image_in": "image",
                          "wait_image_out": "image", "wait_window_in": "title",
                          "wait_window_out": "title",
-                         "activate_window": "title",
+                         "activate_window": "title", "move_window": None,
+                         "resize_window": None,
                          "sleep": "duration", "if": None, "loop": None, "set": None,
                          "log": "message", "pause": "message", "exec": "command"}
     if_spec, loop_spec = REGISTRY.spec("if"), REGISTRY.spec("loop")

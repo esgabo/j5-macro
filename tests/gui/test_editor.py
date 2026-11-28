@@ -122,8 +122,8 @@ def test_the_palette_lists_the_registry_and_inserts_after_the_selection(
     palette = window.editor.step_palette
     assert palette.type_names() == [
         "click", "move", "drag", "scroll", "type", "key", "wait_image_in",
-        "wait_image_out", "wait_window_in", "wait_window_out", "activate_window", "sleep",
-        "if", "loop", "pause", "set", "log", "exec"]
+        "wait_image_out", "wait_window_in", "wait_window_out", "activate_window", "move_window",
+        "resize_window", "sleep", "if", "loop", "pause", "set", "log", "exec"]
     item = palette.item_for("click")
     assert item is not None and "Click on an image" in item.toolTip(0)
 
