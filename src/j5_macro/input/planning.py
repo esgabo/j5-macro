@@ -125,12 +125,22 @@ class ClickPlan:
 
 
 def plan_click(button: Button, clicks: int, profile: MouseProfile,
-               rng: random.Random) -> ClickPlan:
+               rng: random.Random, hold_ms: float | None = None) -> ClickPlan:
     """``direct``: every down/up at t=0. ``linear``: each click held ``CLICK_HOLD_MS``,
-    clicks separated by a seeded pause in ``CLICK_GAP_MS``."""
+    clicks separated by a seeded pause in ``CLICK_GAP_MS``. With ``hold_ms`` (a single
+    click only) the button goes down at t=0 and up ``hold_ms`` later, whatever the
+    strategy."""
     if clicks < 1:
         raise ValueError("clicks must be at least 1")
+    if hold_ms is not None:
+        if clicks != 1:
+            raise ValueError("a held click must be a single click")
+        if not math.isfinite(hold_ms) or hold_ms < 0:
+            raise ValueError("hold must be a non-negative number of seconds")
     seed, r = _derive(rng)
+    if hold_ms is not None:
+        return ClickPlan(strategy=profile.strategy, seed=seed, button=button,
+                         actions=(ButtonAction(0.0, True), ButtonAction(hold_ms, False)))
     if profile.strategy == "human":
         return ClickPlan(strategy="human", seed=seed, button=button,
                          actions=human_mouse.plan_click_actions(clicks, profile, r))

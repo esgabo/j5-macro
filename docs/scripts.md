@@ -212,6 +212,7 @@ both `x` and `y`.
 | `after`, `before` | image or kept result | - | Only matches after (or before) this anchor in reading order (image targets only; see [Choosing among matches](#choosing-among-matches)) |
 | `hover` | mapping | - | `{image, timeout?}`: rest on the target until it shows this hovered look, then click (see below) |
 | `dwell` | duration | - | Rest on the target this long before pressing, e.g. `300ms` |
+| `hold` | duration | - | Keep the button down this long before releasing (a long press), e.g. `2s`; incompatible with `clicks` above 1 |
 
 ```yaml
 - id: open_file_menu
@@ -233,7 +234,12 @@ change it). The hovered image is searched around the target (twice its size) unl
   click: {image: "#excel", hover: {image: "#excel_hovered", timeout: 2s}}
 - id: slow_button
   click: {image: "#ok", dwell: 300ms±20%}
+- id: open_menu
+  click: {window: {title: "CIQ Simulator"}, x: 22, y: 300, hold: 2s}
 ```
+
+`hold` is a long press: the button goes down, stays down for the duration, then is
+released. The emergency stop still works during the hold and releases the button.
 
 ### move
 

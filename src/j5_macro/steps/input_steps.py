@@ -178,6 +178,8 @@ def _describe_click(p: dict[str, Any]) -> str:
                  f"{hover.get('timeout', DEFAULT_HOVER_TIMEOUT)})")
     if p.get("dwell") is not None:
         rest += f" after resting {p['dwell']}"
+    if p.get("hold") is not None:
+        rest += f", holding the button {p['hold']}"
     return f"click {p.get('button', 'left')}{times} at {_target(p)}{_offset(p)}{rest}"
 
 
@@ -301,6 +303,7 @@ def perform_click(ctx: StepContext, params: dict[str, Any]) -> dict[str, Any]:
         raise StepError(ErrorCode.VALIDATION_FAILED, "'clicks' must be 1 or more",
                         {"param": "clicks"})
     dwell = _dwell(ctx, params)
+    hold = _hold(ctx, params, clicks)
     (x, y), target, report = _resolve_target(ctx, inp, params)
     ctx.check_stop()
     rested: dict[str, Any] = {}
@@ -314,8 +317,23 @@ def perform_click(ctx: StepContext, params: dict[str, Any]) -> dict[str, Any]:
             rested["dwell"] = dwell
         ctx.check_stop()
     # After a rest the pointer is already on the target: the click does not move it.
-    inp.click(x, y, button=button, clicks=clicks, target=target)
+    inp.click(x, y, button=button, clicks=clicks, target=target, hold=hold)
+    if hold is not None:
+        rested["hold"] = hold
     return {"x": x, "y": y, "button": button.value, "clicks": clicks, **report, **rested}
+
+
+def _hold(ctx: StepContext, params: Mapping[str, Any], clicks: int) -> float | None:
+    """``hold`` in seconds (with its variance drawn), None without one."""
+    if params.get("hold") is None:
+        return None
+    if clicks != 1:
+        raise StepError(ErrorCode.VALIDATION_FAILED, "'hold' needs a single click",
+                        {"param": "hold"})
+    try:
+        return parse_duration(params["hold"]).sample(ctx.rng)
+    except ValueError as exc:
+        raise StepError(ErrorCode.VALIDATION_FAILED, str(exc), {"param": "hold"}) from exc
 
 
 def _dwell(ctx: StepContext, params: Mapping[str, Any]) -> float | None:
@@ -518,6 +536,13 @@ def check_click(params: Mapping[str, Any]) -> list[ParamProblem]:
     clicks = params.get("clicks")
     if isinstance(clicks, int) and clicks < 1:
         problems.append(ParamProblem("clicks", "must be 1 or more"))
+    if params.get("hold") is not None:
+        try:
+            parse_duration(params["hold"])
+        except ValueError as exc:
+            problems.append(ParamProblem("hold", str(exc)))
+        if isinstance(clicks, int) and clicks > 1:
+            problems.append(ParamProblem("hold", "cannot be combined with 'clicks' above 1"))
     return problems
 
 
@@ -702,6 +727,9 @@ CLICK = StepType(StepSpec(
         ParamSpec(name="dwell", type="duration",
                   doc="Rest on the target this long before pressing, e.g. 300ms (after "
                       "'hover' when both are given)."),
+        ParamSpec(name="hold", type="duration",
+                  doc="Keep the button down this long before releasing, e.g. 2s (a "
+                      "long press; single click only)."),
     ),
     result=(
         ResultField(name="x", type="integer", doc="The point clicked, on the desktop."),
@@ -714,6 +742,8 @@ CLICK = StepType(StepSpec(
                         "center...)."),
         ResultField(name="dwell", type="number", optional=True,
                     doc="With dwell: the seconds rested before pressing."),
+        ResultField(name="hold", type="number", optional=True,
+                    doc="With hold: the seconds the button was held down."),
         *DRY_RESULT,
     ),
 ), input_step(_describe_click, perform_click))

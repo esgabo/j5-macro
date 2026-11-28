@@ -598,3 +598,40 @@ def test_same_seed_same_plans():
         h.session.click(10, 10, button=Button.LEFT, clicks=2, profile=LINEAR, rng=rng(9))
     assert a.calls() == b.calls()
     assert a.events.of("input_planned") == b.events.of("input_planned")
+
+
+# --- held clicks ------------------------------------------------------------------------
+
+
+def test_plan_click_with_hold_presses_then_releases_later():
+    from j5_macro.input.planning import plan_click
+    for profile in (DIRECT, LINEAR, MouseProfile(strategy="human")):
+        plan = plan_click(Button.LEFT, 1, profile, rng(), 2000.0)
+        assert [(a.t_ms, a.down) for a in plan.actions] == [(0.0, True), (2000.0, False)]
+
+
+def test_plan_click_rejects_hold_with_several_clicks():
+    from j5_macro.input.planning import plan_click
+    with pytest.raises(ValueError):
+        plan_click(Button.LEFT, 2, DIRECT, rng(), 100.0)
+    with pytest.raises(ValueError):
+        plan_click(Button.LEFT, 1, DIRECT, rng(), -1.0)
+
+
+def test_held_click_keeps_the_button_down_for_the_hold():
+    h = make(FakeBackend(pointer=(10, 10)))
+    h.session.click(10, 10, button=Button.LEFT, clicks=1, profile=DIRECT, rng=rng(),
+                    hold=2.0)
+    assert h.calls() == [("button_down", Button.LEFT), ("button_up", Button.LEFT)]
+    assert h.clock.now == pytest.approx(2.0)
+    assert h.backend.held_buttons == []
+
+
+def test_stopping_during_a_hold_releases_the_button():
+    h = make(FakeBackend(pointer=(10, 10)), stop_at=1.0)
+    with pytest.raises(Stopped):
+        h.session.click(10, 10, button=Button.LEFT, clicks=1, profile=DIRECT, rng=rng(),
+                        hold=2.0)
+    assert h.backend.held_buttons == []
+    assert h.session.held == []
+    assert h.events.of("keys_released") == [{"keys": ["button:left"], "reason": "aborted"}]

@@ -38,6 +38,7 @@ class FakeSession:
         self.calls: list[tuple[str, Any, Any]] = []
         self.rngs: list[random.Random] = []
         self.targets: list[Rect | None] = []
+        self.holds: list[float | None] = []
         """The ``target`` area of each move and click, in order."""
         self._held: list[str] = []
         self._lock = threading.Lock()
@@ -55,8 +56,10 @@ class FakeSession:
         self.rngs.append(rng)
 
     def click(self, x: int, y: int, *, button: Button, clicks: int, profile: MouseProfile,
-              rng: random.Random, target: Rect | None = None) -> None:
+              rng: random.Random, target: Rect | None = None,
+              hold: float | None = None) -> None:
         self.calls.append(("click", (x, y, button, clicks), profile))
+        self.holds.append(hold)
         self.targets.append(target)
         self.rngs.append(rng)
         if (x, y) == (0, 0):
