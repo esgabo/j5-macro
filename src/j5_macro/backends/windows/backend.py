@@ -277,6 +277,18 @@ class WindowsBackend:
                     return True
             return False
 
+    def place_window(self, title: str, rect: Rect) -> bool:
+        """Give the topmost visible window whose title contains ``title`` the client area
+        ``rect``. False without such a window."""
+        with self._lock:
+            self._check_open()
+            api = self._api
+            for hwnd in api.windows():
+                if hwnd and title in api.window_title(hwnd) and api.window_shown(hwnd):
+                    api.place(hwnd, rect)
+                    return True
+            return False
+
     def window_active(self, title: str) -> bool:
         """Whether the foreground window's title contains ``title``."""
         with self._lock:

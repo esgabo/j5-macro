@@ -18,6 +18,8 @@ BUILTINS: tuple[tuple[StepType, ParamCheck | None], ...] = (
     (waits.WAIT_WINDOW_IN, waits.check_wait_window),
     (waits.WAIT_WINDOW_OUT, waits.check_wait_window),
     (window_steps.ACTIVATE_WINDOW, window_steps.check_activate_window),
+    (window_steps.MOVE_WINDOW, window_steps.check_activate_window),
+    (window_steps.RESIZE_WINDOW, window_steps.check_resize_window),
     (basic.SLEEP, None),
     (control.IF, None),
     (control.LOOP, control.check_loop),

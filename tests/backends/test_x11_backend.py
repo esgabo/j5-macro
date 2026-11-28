@@ -491,3 +491,35 @@ def test_window_active_reads_net_active_window(x11_backend: Backend,
     finally:
         observer.root.delete_property(atom)
         display.sync()
+
+
+def test_place_window_without_a_window_manager_configures_the_window(
+        x11_backend: Backend, observer: Observer) -> None:
+    observer.create_window(120, 90, 320, 240, wm_name="Untitled - j5 place")
+    assert x11_backend.place_window("j5 place", Rect(200, 150, 400, 300)) is True
+    assert x11_backend.find_window("j5 place") == Rect(200, 150, 400, 300)
+    assert x11_backend.place_window("no such window j5", Rect(0, 0, 10, 10)) is False
+
+
+def test_place_window_asks_an_ewmh_window_manager(x11_backend: Backend,
+                                                  observer: Observer) -> None:
+    window = observer.create_window(120, 90, 320, 240, wm_name="Untitled - j5 moveresize")
+    display = observer.display
+    check = display.get_atom("_NET_SUPPORTING_WM_CHECK")
+    observer.root.change_property(check, display.get_atom("WINDOW"), 32, [window.id])
+    observer.root.change_attributes(event_mask=X.SubstructureRedirectMask)
+    display.sync()
+    try:
+        assert x11_backend.place_window("j5 moveresize", Rect(10, 20, 500, 400)) is True
+        messages = [e for e in observer.events() if e.type == X.ClientMessage]
+        assert len(messages) == 1
+        assert messages[0].window.id == window.id
+        assert messages[0].client_type == display.get_atom("_NET_MOVERESIZE_WINDOW")
+        flags, x, y, width, height = messages[0].data[1][:5]
+        assert flags & 0xFF == 10  # static gravity: the client's own corner
+        assert flags & (0xF << 8) == 0xF << 8
+        assert (x, y, width, height) == (10, 20, 500, 400)
+    finally:
+        observer.root.change_attributes(event_mask=0)
+        observer.root.delete_property(check)
+        display.sync()

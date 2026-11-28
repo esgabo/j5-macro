@@ -434,6 +434,23 @@ To activate the window of a step in the same breath, add `activate: true` to its
 On the command line, `--activate` does the same for `--window` in `j5 screenshot`,
 `j5 capture`, `j5 pick` and `j5 find`.
 
+### move_window and resize_window
+
+```yaml
+- move_window: {title: "Settings", x: 1200, y: 100}
+- resize_window: {title: "CIQ Simulator", width: 480, height: 640}
+```
+
+Both change the window's content area (what `window: {title: ...}` is relative to) and
+keep the part they do not set: `move_window` its size, `resize_window` its top-left
+corner. Use them to get a dialog off the window it covers, or to give a window a known
+size before capturing templates. `x`/`y` are desktop coordinates (negative on monitors
+left of or above the main one). Like `activate_window` they wait up to `timeout` (5s) for
+the window to have exactly that geometry, and fail with `window_not_found`, or with
+`window_not_placed` when the window manager kept another one (a minimum size, a snapped
+tile). The result is `{window, bbox}` with the new content area. A bare Xvfb has no window
+manager, so j5 changes the window itself there.
+
 ### sleep
 
 Waits for a duration.

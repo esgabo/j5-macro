@@ -9,8 +9,8 @@ from j5_macro.steps.builtins import default_registry
 from j5_macro.steps.spec import RENAMED_STEP_TYPES
 
 V1_STEPS = ["click", "move", "drag", "scroll", "type", "key", "wait_image_in",
-            "wait_image_out", "wait_window_in", "wait_window_out", "activate_window", "sleep", "if",
-            "loop",
+            "wait_image_out", "wait_window_in", "wait_window_out", "activate_window", "move_window",
+            "resize_window", "sleep", "if", "loop",
             "set", "log", "pause", "exec"]
 
 NOOP = StepType(StepSpec(name="noop", doc="Do nothing.",

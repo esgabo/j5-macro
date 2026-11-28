@@ -71,6 +71,49 @@ def activate_window(display: Display, title: str) -> bool:
     return False
 
 
+_STATIC_GRAVITY = 10
+"""``_NET_MOVERESIZE_WINDOW`` gravity: the position is that of the client's top-left."""
+_MOVERESIZE_FIELDS = 0xF << 8
+"""x, y, width and height are all given."""
+_SOURCE_PAGER = 2 << 12
+
+
+def place_window(display: Display, title: str, rect: Rect) -> bool:
+    """Give the first visible window whose title contains ``title`` the client area
+    ``rect``: an EWMH ``_NET_MOVERESIZE_WINDOW`` request to the window manager (with
+    static gravity, so the position is the client's, not its frame's), or, with no
+    window manager to ask, the change itself. False without such a window; True means the
+    request was made."""
+    root = display.screen().root
+    for window in _client_windows(display, root):
+        try:
+            if window.get_attributes().map_state != X.IsViewable:
+                continue
+            name = window_title(display, window)
+            if name is None or title not in name:
+                continue
+            if _has_window_manager(display, root):
+                flags = _STATIC_GRAVITY | _MOVERESIZE_FIELDS | _SOURCE_PAGER
+                event = protocol_event.ClientMessage(
+                    window=window, client_type=display.get_atom("_NET_MOVERESIZE_WINDOW"),
+                    data=(32, [flags, rect.x, rect.y, rect.width, rect.height]))
+                root.send_event(event, event_mask=X.SubstructureRedirectMask
+                                | X.SubstructureNotifyMask)
+            else:
+                window.configure(x=rect.x, y=rect.y, width=rect.width, height=rect.height)
+            display.sync()
+            return True
+        except (xerror.BadWindow, xerror.BadDrawable, xerror.BadMatch):
+            continue  # the window went away while we looked at it
+    return False
+
+
+def _has_window_manager(display: Display, root: Window) -> bool:
+    """Whether an EWMH window manager runs (``_NET_SUPPORTING_WM_CHECK`` on the root)."""
+    atom = display.get_atom("_NET_SUPPORTING_WM_CHECK", only_if_exists=True)
+    return atom != X.NONE and root.get_full_property(atom, X.AnyPropertyType) is not None
+
+
 def window_active(display: Display, title: str) -> bool:
     """Whether ``_NET_ACTIVE_WINDOW`` of the root is a window whose title contains
     ``title``."""

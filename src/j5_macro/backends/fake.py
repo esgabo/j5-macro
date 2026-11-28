@@ -46,6 +46,8 @@ class FakeBackend:
     """The title of the active window (set by ``activate_window``)."""
     refuse_activation: bool = False
     """``activate_window`` finds the window but the "window manager" never grants it."""
+    refuse_placement: bool = False
+    """``place_window`` finds the window but the "window manager" never moves or resizes it."""
     pointer: tuple[int, int] = (0, 0)
     calls: list[Call] = field(default_factory=list)
     held_keys: list[str] = field(default_factory=list)
@@ -146,6 +148,15 @@ class FakeBackend:
             return False
         if not self.refuse_activation:
             self.active = name
+        return True
+
+    def place_window(self, title: str, rect: Rect) -> bool:
+        self._record("place_window", title, rect)
+        name = next((n for n in self.windows if title in n), None)
+        if name is None:
+            return False
+        if not self.refuse_placement:
+            self.windows[name] = rect
         return True
 
     def window_active(self, title: str) -> bool:

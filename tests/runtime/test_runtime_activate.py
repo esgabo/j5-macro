@@ -7,10 +7,12 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from runtime_helpers import REGISTRY
 from runtime_vision_helpers import FakeToolkit, JumpClock, VisionRun, hit, with_images
 
 from j5_macro.backends.base import Capabilities, Rect
 from j5_macro.backends.fake import FakeBackend
+from j5_macro.script import load_script
 
 NOTES = Rect(100, 200, 800, 600)
 TITLE = "Untitled - Notes"
@@ -131,3 +133,63 @@ def test_window_option_must_be_a_boolean(tmp_path: Path) -> None:
                    tmp_path, fake)
     error = run.join().error
     assert error is not None and error.code == "validation_failed"
+
+
+# --- move_window and resize_window ---------------------------------------------------
+
+
+def test_move_window_moves_it_and_keeps_its_size(tmp_path: Path) -> None:
+    fake = FakeBackend(windows={TITLE: NOTES})
+    run = run_with("  - id: m\n    move_window: {title: Notes, x: 10, y: 20}\n", tmp_path, fake)
+    assert run.join().status == "completed"
+    assert fake.windows[TITLE] == Rect(10, 20, 800, 600)
+    done = run.recorder.of("step_finished", step_id="m")[0]["result"]
+    assert done == {"window": TITLE, "bbox": [10, 20, 800, 600]}
+
+
+def test_resize_window_resizes_it_and_keeps_its_corner(tmp_path: Path) -> None:
+    fake = FakeBackend(windows={TITLE: NOTES})
+    run = run_with("  - id: r\n    resize_window: {title: Notes, width: 400, height: 300}\n",
+                   tmp_path, fake)
+    assert run.join().status == "completed"
+    assert fake.windows[TITLE] == Rect(100, 200, 400, 300)
+
+
+def test_move_window_fails_with_window_not_found(tmp_path: Path) -> None:
+    fake = FakeBackend(windows={})
+    run = run_with("  - move_window: {title: Notes, x: 1, y: 2, timeout: 1s}\n", tmp_path, fake)
+    error = run.join().error
+    assert error is not None and error.code == "window_not_found"
+
+
+def test_move_window_fails_when_the_window_manager_keeps_the_old_place(
+        tmp_path: Path) -> None:
+    fake = FakeBackend(windows={TITLE: NOTES}, refuse_placement=True)
+    run = run_with("  - move_window: {title: Notes, x: 1, y: 2}\n", tmp_path, fake)
+    error = run.join().error
+    assert error is not None and error.code == "window_not_placed"
+    assert error.details is not None
+    assert error.details["expected"] == [1, 2, 800, 600]
+    assert error.details["actual"] == [100, 200, 800, 600]
+    assert run.clock.t == pytest.approx(5.0)
+
+
+def test_resize_window_rejects_an_empty_size_when_loading(tmp_path: Path) -> None:
+    result = load_script("steps:\n  - resize_window: {title: Notes, width: 0, height: 5}\n",
+                         lookup=REGISTRY.spec, check=REGISTRY.check_params)
+    assert result.script is None
+    assert result.errors[0].details == {"param": "width"}
+
+
+def test_move_and_resize_dry_runs_only_look_the_window_up(tmp_path: Path) -> None:
+    fake = FakeBackend(windows={TITLE: NOTES})
+    run = run_with("  - id: m\n    move_window: {title: Notes, x: 1, y: 2}\n"
+                   "  - id: r\n    resize_window: {title: Notes, width: 9, height: 8}\n",
+                   tmp_path, fake, mode="dry")
+    assert run.join().status == "completed"
+    assert fake.windows[TITLE] == NOTES
+    assert not [c for c in fake.calls if c.name == "place_window"]
+    first = run.recorder.of("step_finished", step_id="m")[0]["result"]
+    assert "move the window" in first["description"] and "(1, 2)" in first["description"]
+    second = run.recorder.of("step_finished", step_id="r")[0]["result"]
+    assert "9x8" in second["description"]
