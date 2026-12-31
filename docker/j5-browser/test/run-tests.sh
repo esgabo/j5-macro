@@ -135,6 +135,15 @@ for _ in $(seq 1 30); do  # Chromium may still be starting
   sleep 0.5
 done
 check "j5 sees the browser window through docker exec" grep -qi chrom <<<"$windows"
+
+# A client (the web page's "remote resizing" setting, a link without ?resize=off) asks for
+# another desktop size: the desktop must stay at GEOMETRY, or j5's templates stop matching.
+dimensions() { docker exec "$cid" xdpyinfo 2>/dev/null | awk '/dimensions:/ {print $2}'; }
+check "the desktop starts at 1280x800" test "$(dimensions)" = 1280x800
+"$here/request-resize.py" "$port" j5 test-pass 1024 768 || true
+sleep 2
+check "a client asking for 1024x768 does not resize it (got $(dimensions))" \
+  test "$(dimensions)" = 1280x800
 docker stop -t 5 "$cid" >/dev/null
 
 echo

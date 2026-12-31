@@ -104,7 +104,7 @@ Every setting is an environment variable (`docker run -e NAME=value`):
 | `J5_DISPLAY_SCALE` | - | Display scale (`--display-scale`); the desktop is at 1 |
 | `J5_ARGS` | - | Other `j5 run` options, split on spaces: `--var retries=5` |
 | `JOB_TIMEOUT` | `10m` | Stop the job after this long (exit code 124); a [`timeout`](https://www.gnu.org/software/coreutils/timeout) duration |
-| `GEOMETRY` | `1280x800` | Size of the desktop and the Chromium window |
+| `GEOMETRY` | `1280x800` | Size of the desktop and the Chromium window. It is fixed: web desktop clients cannot resize it, so image templates keep matching |
 | `CHROMIUM_KIOSK` | `0` | `1`: Chromium full screen, without tabs or address bar |
 | `CHROMIUM_PROFILE` | a new one | A folder for Chromium's profile, to keep logins and cookies between jobs (mount a volume there) |
 | `CHROMIUM_SANDBOX` | `auto` | `auto`, `1` or `0`: see [Chromium](#chromium) |
