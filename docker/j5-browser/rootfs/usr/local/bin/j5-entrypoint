@@ -54,8 +54,12 @@ start_display() {
   # is the only way in (there is no raw VNC port). -publicIP: the address is only used
   # for KasmVNC's optional UDP transport; giving one stops it querying STUN servers on
   # the internet at every start.
+  # -AcceptSetDesktopSize=0 (kasmvnc.yaml's desktop.allow_resize: false; only the
+  # vncserver wrapper reads that file, and this starts Xvnc directly): no client may
+  # resize the desktop. j5's image templates are captured at GEOMETRY, and a web client
+  # without ?resize=off would otherwise resize it to its window.
   Xvnc "$DISPLAY" \
-    -geometry "$GEOMETRY" -depth 24 \
+    -geometry "$GEOMETRY" -depth 24 -AcceptSetDesktopSize=0 \
     -interface "$interface" -websocketPort "$VNC_PORT" \
     -httpd /usr/share/kasmvnc/www -sslOnly 0 \
     -SecurityTypes None "${auth_args[@]}" \
